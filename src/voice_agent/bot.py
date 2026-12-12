@@ -103,7 +103,8 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
     async def on_client_ready(rtvi):
         if cfg.greeting:
             context.add_message({"role": "assistant", "content": cfg.greeting})
-            transcript.write("assistant", cfg.greeting, greeting=True)
+            # Không ghi transcript ở đây: assistant aggregator đã ghi câu chào khi bot đọc xong
+            # (on_assistant_turn_stopped); ghi thêm sẽ thành 2 dòng chào trong log.
             await worker.queue_frames([TTSSpeakFrame(cfg.greeting)])
         else:
             context.add_message(

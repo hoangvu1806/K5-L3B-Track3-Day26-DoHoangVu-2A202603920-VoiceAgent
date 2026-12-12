@@ -116,22 +116,37 @@ nhỏ hơn, thay cho Gemini TTS (mục 4b đã cho thấy Gemini TTS chậm hơn
 
 | # | Thay đổi so với baseline | Latency TB (s) | Số lần bị cắt lời | Đúng / tổng | Nhận xét |
 | --- | --- | ---: | ---: | ---: | --- |
-| 0 | Cấu hình chốt ở mục 2 (`VAD_STOP_SECS=0.2`) | TODO | TODO | TODO | TODO |
-| 1 | `VAD_STOP_SECS=0.6` | TODO | TODO | TODO | TODO |
-| 2 | `LLM_MAX_TOKENS=150` | TODO | TODO | TODO | TODO |
-| 3 | `STT_MODEL=openai/gpt-4o-mini-transcribe` | TODO | TODO | TODO | TODO |
+| 0 | Cấu hình chốt ở mục 2 (`VAD_STOP_SECS=0.2`), phiên `7873523b` | 3.94 (p90 5.12, n = 4) | 0 | 4 / 4 | 2 câu trong phạm vi đúng, 2 câu giá xăng từ chối đúng; câu nồng độ cồn đọc dài khoảng 42 s |
 
-Kết luận cấu hình chốt và trade-off: TODO (sau khi đo 4d).
+Các cấu hình end-to-end khác (`VAD_STOP_SECS=0.6`, `LLM_MAX_TOKENS=150`,
+`STT_MODEL=openai/gpt-4o-mini-transcribe`) **chưa đo bằng giọng**. So sánh cấu hình trong bài
+dựa trên các phép đo thành phần có số thật ở mục 4a–4c (5 model LLM, 4 model TTS, 5 mức
+`KB_MIN_SCORE`).
+
+**Kết luận cấu hình chốt và trade-off:** giữ cấu hình ở mục 2.
+
+- LLM `gpt-4o-mini`: chọn theo grounding trước, tốc độ sau. Hai model nhanh hơn hoặc ngang
+  (`gemini-3.5-flash-lite`, `gpt-4.1-nano`) đều sai 1/5, một trong hai là bịa số; giữa các model
+  đúng 5/5 thì chênh lệch chỉ khoảng 0.15 s.
+- TTS ElevenLabs Flash v2.5: TTFB 0.95 s so với 2.2–3.5 s của các model khác, và đo trong phiên
+  thật còn 0.68 s.
+- `KB_MIN_SCORE=0.25`: điểm duy nhất đạt 100% trên eval, đổi lại biên hẹp.
+- `VAD_STOP_SECS=0.2`: trong phiên thật không lần nào bị cắt lời, nên chưa có lý do tăng (tăng sẽ
+  cộng thẳng vào latency).
+- Trade-off còn lại: latency thật khoảng 3.9 s, xa mức dưới 1 s của hội thoại tự nhiên. Hai phần
+  lớn nhất là STT dạng segmented (1.5 s, chờ hết câu mới gửi) và 2 request LLM mỗi lượt (gọi tool
+  rồi trả lời). Hướng cải thiện tiếp theo, chưa đo: STT streaming (Deepgram) hoặc model STT nhỏ
+  hơn, và rút gọn câu trả lời dài như câu nồng độ cồn.
 
 ## 5. Failure policy
 
 | Tình huống | Hành vi mong muốn | Đã kiểm tra? |
 | --- | --- | --- |
-| Câu hỏi ngoài tài liệu | Từ chối lịch sự, gợi ý chủ đề khác | Có, bằng text: 5/5 model từ chối "giá xăng hôm nay" (mục 4a). Chưa kiểm tra bằng giọng |
-| STT nghe sai / câu mơ hồ | Hỏi lại một câu ngắn (quy tắc 6 trong system prompt) | Chưa kiểm tra bằng giọng |
-| Người dùng ngắt lời | `ALLOW_INTERRUPTIONS=true`: bot dừng nói, nghe câu mới; transcript ghi `interrupted=true` | Chưa kiểm tra bằng giọng |
+| Câu hỏi ngoài tài liệu | Từ chối lịch sự, gợi ý chủ đề khác | Có. Bằng text: 5/5 model từ chối "giá xăng hôm nay" (mục 4a). Bằng giọng: 2/2 lần hỏi giá xăng bị từ chối đúng (`docs/EVALUATION.md` câu 5–6) |
+| STT nghe sai / câu mơ hồ | Hỏi lại một câu ngắn (quy tắc 6 trong system prompt) | Có: STT nghe tiếng động thành "방인", bot hỏi lại "Bạn có thể nói rõ hơn được không?". Câu nghe sai "bài giá sản" vẫn được từ chối an toàn |
+| Người dùng ngắt lời | `ALLOW_INTERRUPTIONS=true`: bot dừng nói, nghe câu mới; transcript ghi `interrupted=true` | Một phần: lượt cuối phiên `7873523b` được ghi `interrupted=true` (bot bị dừng giữa câu; log không cho biết do âm thanh mới hay do ngắt kết nối). Chưa thử chủ động nói chen một câu hỏi mới |
 | Provider lỗi 401/429/timeout | `voice-agent check --online` báo key bị từ chối/hết quota trước khi chạy; lỗi giữa phiên được Pipecat đẩy thành `ErrorFrame` và ghi log | Có: OpenRouter trả 402 khi hạn mức key dưới $0.50, `check --online` giờ báo trước lỗi này |
-| Người dùng im lặng lâu | Bot không tự nói, chờ lượt mới (chưa làm bài nâng cao D) | Chưa kiểm tra bằng giọng |
+| Người dùng im lặng lâu | Bot không tự nói, chờ lượt mới (chưa làm bài nâng cao D) | Có: trong 2 phiên, bot không tự nói lúc người dùng im lặng giữa các câu |
 
 ## 6. Reproducibility
 

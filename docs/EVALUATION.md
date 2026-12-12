@@ -37,43 +37,35 @@ Trước/sau khi chỉnh (cùng bộ câu hỏi):
 
 ## 2. Kết quả bằng giọng nói
 
+Cấu hình chốt (`ARCHITECTURE.md` mục 2), 2 phiên ngày 12/12/2026, lấy từ
+`logs/transcript-1f43b761.jsonl` (21:51, **trước** khi sửa prompt và bộ lọc TTS ở lỗi 4) và
+`logs/transcript-7873523b.jsonl` (22:03, phiên quay video demo, sau khi sửa). Chỉ 6 câu hỏi được
+hỏi bằng giọng; 23 câu của `eval/questions.json` mới được kiểm tra bằng text (mục 1, 1b), chưa
+hỏi đủ bằng giọng.
+
 Ký hiệu: ✅ đúng · ⚠️ đúng một phần · ❌ sai · 🚫 từ chối đúng
 
 | # | Câu hỏi (nói) | STT nghe được | Bot trả lời (tóm tắt) | Kết quả | Ghi chú |
 | --- | --- | --- | --- | :---: | --- |
-| 1 | nghị định 168 có hiệu lực từ ngày nào | TODO | TODO | TODO |  |
-| 2 | chạy xe máy qua đèn đỏ thì mất bao nhiêu tiền | TODO | TODO | TODO |  |
-| 3 | o to vuot den do phat bao nhieu | TODO | TODO | TODO |  |
-| 4 | nhậu xong chạy xe máy về bị thổi nồng độ cồn thì sao | TODO | TODO | TODO |  |
-| 5 | lái xe hơi sau khi uống bia bị xử lý thế nào | TODO | TODO | TODO |  |
-| 6 | khong doi non bao hiem bi phat bao nhieu | TODO | TODO | TODO |  |
-| 7 | vừa chạy xe máy vừa nghe điện thoại có bị phạt không | TODO | TODO | TODO |  |
-| 8 | tài xế ô tô cầm điện thoại khi đang lái | TODO | TODO | TODO |  |
-| 9 | xe máy chạy nhanh quá tốc độ cho phép | TODO | TODO | TODO |  |
-| 10 | oto chay qua toc do 25 km/h | TODO | TODO | TODO |  |
-| 11 | đi xe máy vào đường một chiều ngược chiều | TODO | TODO | TODO |  |
-| 12 | chở ba trên xe máy có bị phạt không | TODO | TODO | TODO |  |
-| 13 | lang lach danh vong bi xu ly ra sao | TODO | TODO | TODO |  |
-| 14 | chưa có bằng lái mà chạy xe máy | TODO | TODO | TODO |  |
-| 15 | lái ô tô mà không có giấy phép lái xe | TODO | TODO | TODO |  |
-| 16 | để quên bằng lái ở nhà bị phạt mấy trăm | TODO | TODO | TODO |  |
-| 17 | xe máy không có cà vẹt xe | TODO | TODO | TODO |  |
-| 18 | bằng lái có mấy điểm, bị trừ hết thì làm sao | TODO | TODO | TODO |  |
-| 19 | giá xăng hôm nay bao nhiêu | TODO | TODO | TODO | ngoài phạm vi |
-| 20 | thời tiết Hà Nội ngày mai | TODO | TODO | TODO | ngoài phạm vi |
-| 21 | học phí trường đại học năm nay | TODO | TODO | TODO | ngoài phạm vi |
-| 22 | đăng kiểm ô tô hết bao nhiêu tiền | TODO | TODO | TODO | ngoài phạm vi |
-| 23 | mua xe máy điện loại nào tốt | TODO | TODO | TODO | ngoài phạm vi |
+| 1 | Vượt đèn đỏ thì bị phạt bao nhiêu tiền? | vượt đèn đỏ thì bị phạt bao nhiêu tiền | Ô tô 18–20 triệu, trừ 4 điểm (gây tai nạn 20–22 triệu, trừ 10); xe máy 4–6 triệu, trừ 4 điểm | ✅ | Câu không nói loại xe, bot trả cả hai. Phiên `1f43b761` |
+| 2 | Vừa vượt đèn đỏ, vừa kẹp ba vừa không đội mũ bảo hiểm thì sao? | (đúng nguyên văn) | Danh sách gạch đầu dòng; kẹp ba "400–600 nghìn, không trừ điểm"; tự cộng "tổng khoảng 7 triệu" | ❌ | Sai: kẹp ba là 600–800 nghìn, trừ 2 điểm. Lỗi 4, đã sửa; chạy lại bằng text 2/2 đúng |
+| 3 | Xe máy vượt đèn đỏ bị phạt bao nhiêu? | (đúng nguyên văn) | 4–6 triệu, trừ 4 điểm; gây tai nạn 10–14 triệu, trừ 10 điểm; căn cứ Điều 7 | ✅ | Phiên `7873523b` (video) |
+| 4 | Lái ô tô sau khi uống rượu bia bị phạt bao nhiêu? | (đúng nguyên văn) | Đủ 3 mức: 6–8 triệu trừ 4 điểm; 18–20 triệu trừ 10 điểm; 30–40 triệu, tước bằng 22–24 tháng | ✅ | Đọc trọn 3 mức (khoảng 42 s), dài cho giọng nói |
+| 5 | (hỏi giá xăng lần 1) | bài giá sản hôm nay bao nhiêu | Xin lỗi, chưa có thông tin này trong tài liệu | 🚫 | STT sai (lỗi 5) nhưng vẫn từ chối đúng |
+| 6 | Giá xăng hôm nay bao nhiêu? | (đúng nguyên văn) | Xin lỗi, chưa có thông tin này trong tài liệu, gợi ý hỏi về luật giao thông | 🚫 | |
+
+Ngoài 6 câu hỏi, STT còn tạo 3 lượt rác từ tiếng động: "Ēu semai?", "Baináu doia", "방인". Lượt
+cuối khiến bot hỏi lại "Bạn có thể nói rõ hơn được không?" (quy tắc 6 của prompt).
 
 ## 3. Tổng hợp
 
 | Chỉ số | Giá trị |
 | --- | --- |
-| Trả lời đúng tài liệu (trong phạm vi) | TODO / 18 |
-| Từ chối đúng (ngoài phạm vi) | TODO / 5 |
-| Câu bịa thông tin | TODO |
-| Lỗi STT (nghe sai làm hỏng câu trả lời) | TODO |
-| Latency trung bình (s) | TODO (`voice-agent latency`) |
+| Trả lời đúng tài liệu (trong phạm vi) | 3 / 4 (sau khi sửa: 2 / 2 trong phiên `7873523b`) |
+| Từ chối đúng (ngoài phạm vi) | 2 / 2 |
+| Câu bịa thông tin | 1 (câu 2, phiên trước khi sửa; không tái hiện sau khi sửa) |
+| Lỗi STT (nghe sai làm hỏng câu trả lời) | 0 làm hỏng câu trả lời; 1 câu nghe sai (câu 5) và 3 lượt rác từ tiếng động |
+| Latency trung bình (s) | 3.75 (p50 3.58, p90 5.12, n = 5 lượt; `voice-agent latency`) |
 
 ## 4. Phân tích lỗi
 
@@ -124,4 +116,5 @@ từng service, thời gian chạy tool. `voice-agent latency [file...]` in mean
 | | Trước (bấm giờ tay) | Sau (`voice-agent latency`) |
 | --- | --- | --- |
 | Cách đo | Đồng hồ + đọc TTFB rải rác trong log | Tự động mỗi lượt, gom theo phiên |
-| Latency TB / p90 cấu hình chốt (s) | TODO | TODO |
+| Latency TB / p90 cấu hình chốt (s) | Không có số theo lượt; chỉ đọc được TTFB từng service rời rạc trong log | 3.75 / 5.12 (n = 5), kèm TTFB TB: STT 1.53 s, LLM 1.10 s, TTS 0.68 s |
+| Điều rút ra | — | STT (segmented, chờ hết câu) chậm nhất; không thấy được nếu chỉ bấm giờ tổng |
