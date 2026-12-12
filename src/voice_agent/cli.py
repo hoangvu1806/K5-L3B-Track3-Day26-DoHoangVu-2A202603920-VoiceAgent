@@ -1,4 +1,4 @@
-"""CLI: voice-agent {check, ask, eval, run, submission-check}."""
+"""CLI: voice-agent {check, ask, eval, latency, run, submission-check}."""
 
 from __future__ import annotations
 
@@ -7,10 +7,12 @@ import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 from .config import PROJECT_ROOT, ConfigError, load_config
 from .evaluation import accuracy, load_cases, run_eval
 from .knowledge import KnowledgeBase
+from .latency import load_latency_records, summarize
 from .tools import search_knowledge
 
 EVAL_PATH = PROJECT_ROOT / "eval" / "questions.json"
@@ -76,12 +78,17 @@ def ping_provider(cfg, provider: str) -> tuple[bool, str]:
             "https://api.cartesia.ai/voices",
             {"X-API-Key": key, "Cartesia-Version": "2025-04-16"},
         ),
+        # /key trả thông tin của chính key (hạn mức còn lại), không tốn credit.
+        "openrouter": ("https://openrouter.ai/api/v1/key", {"Authorization": f"Bearer {key}"}),
     }
     url, headers = requests[provider]
     try:
-        status = httpx.get(url, headers=headers, timeout=15).status_code
+        response = httpx.get(url, headers=headers, timeout=15)
     except httpx.HTTPError as exc:
         return False, f"không kết nối được ({exc.__class__.__name__})"
+    status = response.status_code
+    if status == 200 and provider == "openrouter":
+        return openrouter_credit_status(response.json())
     if status == 200:
         return True, "key hợp lệ"
     if status in (401, 403):
@@ -89,6 +96,23 @@ def ping_provider(cfg, provider: str) -> tuple[bool, str]:
     if status == 429:
         return False, "hết quota / bị giới hạn (HTTP 429)"
     return False, f"HTTP {status}"
+
+
+# OpenRouter từ chối request audio (STT/TTS) khi hạn mức còn lại của key dưới mức này (HTTP 402).
+OPENROUTER_MIN_AUDIO_CREDIT = 0.5
+
+
+def openrouter_credit_status(payload: dict) -> tuple[bool, str]:
+    """Đọc kết quả GET /key: key không giới hạn thì ``limit_remaining`` là null."""
+    remaining = (payload.get("data") or {}).get("limit_remaining")
+    if remaining is None:
+        return True, "key hợp lệ"
+    if remaining < OPENROUTER_MIN_AUDIO_CREDIT:
+        return False, (
+            f"key hợp lệ nhưng chỉ còn ${remaining:.2f}; OpenRouter cần "
+            f"≥ ${OPENROUTER_MIN_AUDIO_CREDIT:.2f} cho STT/TTS (nạp thêm hoặc tăng limit của key)"
+        )
+    return True, f"key hợp lệ, còn ${remaining:.2f}"
 
 
 def cmd_ask(args: argparse.Namespace) -> int:
@@ -115,6 +139,28 @@ def cmd_eval(args: argparse.Namespace) -> int:
     acc = accuracy(results)
     print(f"\nRetrieval accuracy: {acc:.0%} ({sum(r.passed for r in results)}/{len(results)})")
     return 0 if acc >= MIN_EVAL_ACCURACY else 1
+
+
+def cmd_latency(args: argparse.Namespace) -> int:
+    """Thống kê latency mỗi lượt đã ghi trong transcript (bài nâng cao C)."""
+    paths = [Path(p) for p in args.paths] or sorted(
+        (PROJECT_ROOT / "logs").glob("transcript-*.jsonl")
+    )
+    records = load_latency_records(paths)
+    if not records:
+        print(f"Không có dòng latency nào trong {len(paths)} file transcript.")
+        print("Chạy voice-agent run và hỏi vài câu trước (mỗi lượt ghi một dòng role=latency).")
+        return 1
+    summary = summarize(records)
+    lat = summary["latency"]
+    print(f"{len(paths)} file, {lat['n']} lượt (ngừng nói → bot bắt đầu nói)")
+    print(
+        f"  mean={lat['mean']:.2f}s  p50={lat['p50']:.2f}s  p90={lat['p90']:.2f}s  "
+        f"max={lat['max']:.2f}s"
+    )
+    for name, secs in summary["ttfb_mean"].items():
+        print(f"  TTFB TB {name:28s} {secs:.2f}s")
+    return 0
 
 
 def cmd_run(args: argparse.Namespace) -> int:
@@ -213,6 +259,10 @@ def build_parser() -> argparse.ArgumentParser:
     ev = sub.add_parser("eval", help="Đo retrieval accuracy trên eval/questions.json (offline)")
     ev.add_argument("--path", default=EVAL_PATH)
     ev.set_defaults(func=cmd_eval)
+
+    lat = sub.add_parser("latency", help="Latency TB / p90 từ logs/transcript-*.jsonl")
+    lat.add_argument("paths", nargs="*", help="File transcript (mặc định: mọi file trong logs/)")
+    lat.set_defaults(func=cmd_latency)
 
     run = sub.add_parser("run", help="Chạy voice agent, mở http://localhost:7860/client")
     run.add_argument("--host", default="localhost")

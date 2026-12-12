@@ -12,9 +12,12 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-LLM_PROVIDERS = ("openai", "anthropic")
-STT_PROVIDERS = ("openai", "deepgram")
-TTS_PROVIDERS = ("openai", "cartesia")
+LLM_PROVIDERS = ("openai", "anthropic", "openrouter")
+STT_PROVIDERS = ("openai", "deepgram", "openrouter")
+TTS_PROVIDERS = ("openai", "cartesia", "openrouter")
+
+# OpenRouter: một key cho cả LLM (chat), STT (/audio/transcriptions) và TTS (/audio/speech).
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
 # Provider -> biến môi trường chứa API key.
 API_KEY_ENV = {
@@ -22,6 +25,7 @@ API_KEY_ENV = {
     "anthropic": "ANTHROPIC_API_KEY",
     "deepgram": "DEEPGRAM_API_KEY",
     "cartesia": "CARTESIA_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
 }
 
 DEFAULT_MODELS = {
@@ -31,6 +35,9 @@ DEFAULT_MODELS = {
     ("stt", "deepgram"): "nova-3",
     ("tts", "openai"): "gpt-realtime-2.1-mini",
     ("tts", "cartesia"): "",  # để Pipecat chọn mặc định
+    ("llm", "openrouter"): "openai/gpt-4.1-mini",
+    ("stt", "openrouter"): "openai/gpt-4o-transcribe",
+    ("tts", "openrouter"): "elevenlabs/eleven-flash-v2.5",
 }
 
 PLACEHOLDER_KEYS = {"", "sk-replace_me", "replace_me"}
@@ -105,6 +112,8 @@ class AgentConfig:
             errors.append(f"KNOWLEDGE_PATH không tồn tại: {self.knowledge_path}")
         if self.tts_provider == "cartesia" and not _looks_like_uuid(self.tts_voice):
             errors.append("TTS_VOICE với cartesia phải là voice id dạng UUID")
+        if self.tts_provider == "openrouter" and not self.tts_voice.strip():
+            errors.append("TTS_VOICE với openrouter không được để trống (tên/id giọng của model)")
 
         for provider in sorted(self.required_providers()):
             env_name = API_KEY_ENV.get(provider)

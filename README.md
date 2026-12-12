@@ -125,8 +125,9 @@ Transcript mỗi phiên được ghi tại `logs/transcript-<session>.jsonl`. Lo
 Lệnh offline hữu ích (không cần mic, không gọi API):
 
 ```bash
-voice-agent ask "độ trễ là gì"     # xem tool search_knowledge trả gì
+voice-agent ask "vượt đèn đỏ"      # xem tool search_knowledge trả gì
 voice-agent eval                   # retrieval accuracy trên eval/questions.json
+voice-agent latency                # latency TB / p90 từ logs/transcript-*.jsonl
 ```
 
 ## 3. Tuỳ chỉnh bằng `.env`
@@ -154,7 +155,9 @@ src/voice_agent/
 ├── services.py    # factory STT / LLM / TTS / VAD theo provider
 ├── bot.py         # pipeline Pipecat + transcript
 ├── evaluation.py  # đánh giá retrieval offline
-└── cli.py         # voice-agent check | ask | eval | run | submission-check
+├── openrouter_tts.py # TTS qua OpenRouter /audio/speech
+├── latency.py     # đo latency mỗi lượt (bài nâng cao C)
+└── cli.py         # voice-agent check | ask | eval | latency | run | submission-check
 knowledge/faq.md   # tài liệu — bạn thay bằng domain của mình
 eval/questions.json
 ARCHITECTURE.md    # bạn hoàn thiện

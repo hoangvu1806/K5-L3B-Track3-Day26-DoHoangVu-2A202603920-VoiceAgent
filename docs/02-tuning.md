@@ -88,6 +88,7 @@ Kiểm tra nhanh một câu: `voice-agent ask "câu hỏi"` → xem điểm củ
 | Endpoint tương thích OpenAI (Groq, OpenRouter, Ollama local) | `LLM_BASE_URL=...`, `LLM_MODEL=...`, `OPENAI_API_KEY=<key của endpoint đó>` |
 | Deepgram STT | `STT_PROVIDER=deepgram`, `STT_MODEL=nova-3`, `DEEPGRAM_API_KEY=...` |
 | Cartesia TTS | `TTS_PROVIDER=cartesia`, `TTS_VOICE=<voice id UUID>`, `CARTESIA_API_KEY=...` |
+| OpenRouter cho cả LLM, STT, TTS | `LLM_PROVIDER=openrouter`, `STT_PROVIDER=openrouter`, `TTS_PROVIDER=openrouter`, `TTS_VOICE=<giọng của model>`, `OPENROUTER_API_KEY=...`. OpenRouter từ chối request audio khi hạn mức key dưới $0.50 (HTTP 402) |
 
 Lưu ý: endpoint tương thích OpenAI phải hỗ trợ **function calling**, nếu không agent sẽ
 không gọi được `search_knowledge`. Kiểm tra từng provider có hỗ trợ tiếng Việt trước khi chọn.

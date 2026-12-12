@@ -29,6 +29,15 @@ class TranscriptLogger:
             "text": text,
             **extra,
         }
+        self._append(record)
+
+    def write_metric(self, role: str, **fields: object) -> None:
+        """Dòng số liệu (vd latency) không có text, đọc lại bằng ``voice-agent latency``."""
+        self._append(
+            {"ts": round(time.time(), 3), "session": self.session_id, "role": role, **fields}
+        )
+
+    def _append(self, record: dict) -> None:
         with self.path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(record, ensure_ascii=False) + "\n")
 

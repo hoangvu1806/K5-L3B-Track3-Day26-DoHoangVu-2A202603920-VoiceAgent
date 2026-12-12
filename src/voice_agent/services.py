@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from .config import AgentConfig
+from .config import OPENROUTER_BASE_URL, AgentConfig
+from .speech_text import TTS_TEXT_TRANSFORMS
 
 
 def _language(code: str):
@@ -42,6 +43,17 @@ def build_stt(cfg: AgentConfig):
                 **_drop_empty(model=model, language=_language(cfg.language))
             ),
         )
+    if cfg.stt_provider == "openrouter":
+        # OpenRouter /audio/transcriptions tương thích OpenAI SDK: chỉ đổi base_url.
+        from pipecat.services.openai.stt import OpenAISTTService
+
+        return OpenAISTTService(
+            api_key=cfg.api_key("openrouter"),
+            base_url=OPENROUTER_BASE_URL,
+            settings=OpenAISTTService.Settings(
+                **_drop_empty(model=model, language=_language(cfg.language))
+            ),
+        )
     raise ValueError(f"STT provider không hỗ trợ: {cfg.stt_provider}")
 
 
@@ -66,6 +78,14 @@ def build_llm(cfg: AgentConfig, system_instruction: str):
             api_key=cfg.api_key("anthropic"),
             settings=AnthropicLLMService.Settings(**common),
         )
+    if cfg.llm_provider == "openrouter":
+        from pipecat.services.openrouter.llm import OpenRouterLLMService
+
+        return OpenRouterLLMService(
+            api_key=cfg.api_key("openrouter"),
+            base_url=cfg.llm_base_url or OPENROUTER_BASE_URL,
+            settings=OpenRouterLLMService.Settings(**common),
+        )
     raise ValueError(f"LLM provider không hỗ trợ: {cfg.llm_provider}")
 
 
@@ -75,6 +95,8 @@ def build_tts(cfg: AgentConfig):
         from pipecat.services.openai.tts import OpenAIRealtimeTTSService
 
         return OpenAIRealtimeTTSService(
+            # Bỏ markdown, đọc '6-8' thành '6 đến 8' trước khi TTS nhận text.
+            text_transforms=TTS_TEXT_TRANSFORMS,
             api_key=cfg.api_key("openai"),
             settings=OpenAIRealtimeTTSService.Settings(
                 **_drop_empty(
@@ -90,9 +112,27 @@ def build_tts(cfg: AgentConfig):
         from pipecat.services.cartesia.tts import CartesiaTTSService
 
         return CartesiaTTSService(
+            # Bỏ markdown, đọc '6-8' thành '6 đến 8' trước khi TTS nhận text.
+            text_transforms=TTS_TEXT_TRANSFORMS,
             api_key=cfg.api_key("cartesia"),
             settings=CartesiaTTSService.Settings(
                 **_drop_empty(model=model, voice=cfg.tts_voice, language=_language(cfg.language))
+            ),
+        )
+    if cfg.tts_provider == "openrouter":
+        from .openrouter_tts import OpenRouterTTSService
+
+        return OpenRouterTTSService(
+            # Bỏ markdown, đọc '6-8' thành '6 đến 8' trước khi TTS nhận text.
+            text_transforms=TTS_TEXT_TRANSFORMS,
+            api_key=cfg.api_key("openrouter"),
+            settings=OpenRouterTTSService.Settings(
+                **_drop_empty(
+                    model=model,
+                    voice=cfg.tts_voice,
+                    speed=cfg.tts_speed,
+                    instructions=cfg.tts_instructions,
+                )
             ),
         )
     raise ValueError(f"TTS provider không hỗ trợ: {cfg.tts_provider}")
