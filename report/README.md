@@ -2,9 +2,9 @@
 
 ## Người nộp
 
-- Họ tên và MSSV (hoặc tên nhóm):
-- Lớp (L3A / L3B):
-- Domain đã chọn:
+- Họ tên và MSSV (hoặc tên nhóm): Do Hoang Vu - 2A202603920
+- Lớp (L3A / L3B): L3B
+- Domain đã chọn: Tra cứu mức phạt vi phạm giao thông đường bộ theo Nghị định 168/2024/NĐ-CP
 
 ## Video demo
 
@@ -17,6 +17,6 @@ Link video: <dán link Google Drive vào đây>
 
 | Công cụ | Dùng cho phần nào |
 | --- | --- |
-| | |
-
-Không dùng AI thì ghi "Không sử dụng".
+| Claude Code (Claude Opus 5.5) | Viết provider OpenRouter cho LLM/STT/TTS (`config.py`, `services.py`, `openrouter_tts.py`), lệnh `check --online` báo hạn mức key, bài nâng cao C (`latency.py`, `voice-agent latency`) và test tương ứng |
+| Claude Code (Claude Opus 5.5) | Soạn nháp `knowledge/faq.md` và tra cứu chéo mức phạt trên các trang tổng hợp pháp luật; soạn `eval/questions.json` |
+| Claude Code (Claude Opus 5.5) | Viết `scripts/bench_llm.py`, chạy đo LLM/TTS qua OpenRouter và soạn `ARCHITECTURE.md`, `docs/EVALUATION.md` từ số đo |
